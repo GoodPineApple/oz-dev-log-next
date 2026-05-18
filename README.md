@@ -13,7 +13,7 @@
 ## 프로젝트 구조
 
 ```
-oz-dev-log-next/
+(저장소 루트)
 ├── prisma/             # DB 스키마 + 시드 데이터
 │   ├── schema.prisma       Prisma 모델 정의 (테이블 구조)
 │   └── seed.ts             데모 사용자·일지·크레딧 데이터
@@ -51,8 +51,9 @@ oz-dev-log-next/
 ## 처음 클론/pull 받았을 때 — 전체 셋업 순서
 
 ```bash
-# 1. 프로젝트 폴더로 이동
-cd oz-dev-log-next
+# 1. 저장소 클론 후 프로젝트 루트에서 실행 (Git 루트 = 이 폴더)
+git clone <저장소 URL>
+cd <클론된-폴더명>
 
 # 2. 의존성 설치 (Prisma Client도 자동 생성됨 — postinstall)
 npm install
@@ -142,19 +143,11 @@ npx prisma studio
 
 ## Vercel 배포 가이드
 
-이 저장소(`oz-dev-log`)는 모노레포로 여러 프로젝트가 함께 들어 있습니다.
-Vercel에서는 **`oz-dev-log-next` 하위 디렉토리만** 배포합니다.
+이 저장소는 **Git 루트 = Next.js 프로젝트 루트** 입니다.  
+Vercel에 연결할 때 **Root Directory는 비워 두거나 `.`(기본값)** 만 사용하면 됩니다.  
+(상위 `oz-dev-log` 모노레포 안의 하위 폴더가 **아닙니다**.)
 
-### 배포 구조 이해
-
-```
-oz-dev-log/                ← GitHub에 push 되는 전체 레포
-├── oz-dev-log-app/        (Vercel 배포 대상 아님)
-├── oz-dev-log-api/        (Vercel 배포 대상 아님)
-├── oz-dev-log-sequelize/  (Vercel 배포 대상 아님)
-├── oz-dev-log-mongoose/   (Vercel 배포 대상 아님)
-└── oz-dev-log-next/       ← Vercel이 빌드하는 디렉토리 (Root Directory)
-```
+저장소 루트의 `vercel.json`이 Framework를 **Next.js**로 고정합니다.
 
 ### Step 1. 클라우드 MySQL 준비
 
@@ -190,19 +183,22 @@ npm run db:seed           # 데모 데이터 삽입
 
 1. [vercel.com](https://vercel.com)에 **GitHub 계정으로 로그인**
 2. **Add New → Project** 클릭
-3. `oz-dev-log` 레포를 선택 (Import)
-4. 아래 설정을 입력:
+3. **이 저장소**(oz-dev-log-next 단독 Git)를 Import
+4. 아래 설정을 확인:
 
 | 항목 | 값 |
 |------|-----|
-| **Framework Preset** | Next.js (자동 감지됨) |
-| **Root Directory** | `oz-dev-log-next` ← **반드시 변경** |
-| **Build Command** | (비워두면 자동: `npm run build`) |
-| **Output Directory** | (비워두면 자동: `.next`) |
-| **Install Command** | (비워두면 자동: `npm install`) |
+| **Framework Preset** | **Next.js** (`vercel.json`의 `"framework": "nextjs"`) |
+| **Root Directory** | **비움** (저장소 루트가 프로젝트 루트) |
+| **Build Command** | 비움 → 기본값 `npm run build` (`prisma generate && next build`) |
+| **Output Directory** | **비움** ← `public` 입력 시 빌드 실패 |
+| **Install Command** | 비움 → 기본값 `npm install` |
 
-> **Root Directory 설정이 핵심입니다.**
-> 이걸 설정하지 않으면 Vercel이 레포 루트에서 빌드를 시도하여 실패합니다.
+> **Root Directory에 `oz-dev-log-next`를 넣지 마세요.**  
+> 모노레포용 설정이며, 이 저장소는 이미 루트가 Next.js 프로젝트입니다.
+>
+> **Output Directory는 반드시 비워 두세요.**  
+> Next.js 배포 결과는 `.next`이며, `public`은 정적 파일 폴더일 뿐 “빌드 출력”이 아닙니다.
 
 ### Step 4. 환경변수 설정
 
@@ -217,10 +213,9 @@ npm run db:seed           # 데모 데이터 삽입
 
 **Deploy** 버튼을 누르면 Vercel이 자동으로:
 
-1. `oz-dev-log-next/` 디렉토리로 진입
-2. `npm install` 실행 (→ `postinstall`로 Prisma Client 생성)
-3. `npm run build` 실행 (→ `prisma generate && next build`)
-4. 배포 완료 → `https://프로젝트명.vercel.app` URL 발급
+1. 저장소 루트에서 `npm install` (→ `postinstall`로 Prisma Client 생성)
+2. `npm run build` (→ `prisma generate && next build`)
+3. 배포 완료 → `https://프로젝트명.vercel.app` URL 발급
 
 ### 이후 업데이트 (재배포)
 
@@ -268,3 +263,4 @@ git push origin main
 | `Can't reach database server` | MySQL 서버가 실행 중인지 확인, `.env`의 포트·비밀번호 확인 |
 | `prisma: command not found` | `npm install` 재실행 |
 | 포트 3000이 이미 사용 중 | `npm run dev -- -p 3001` 로 다른 포트 사용 |
+| Vercel: `No Output Directory named "public"` | Framework를 **Next.js**로, Output Directory·Root Directory **비우기** |
