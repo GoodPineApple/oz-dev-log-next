@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { signToken } from "@/lib/auth";
+import { createAuthSession, jsonWithRefreshCookie } from "@/lib/auth";
+import { getEmailQueue } from "@/lib/queue";
 import { serializeUser } from "@/lib/serializers";
 import { HttpError, errorResponse } from "@/lib/errors";
 
@@ -11,7 +12,7 @@ import { HttpError, errorResponse } from "@/lib/errors";
  *   post:
  *     tags: [Auth]
  *     summary: 회원가입
- *     description: 이메일·닉네임·비밀번호로 가입하고 JWT를 발급받는다.
+ *     description: 이메일·닉네임·비밀번호로 가입하고 access/refresh token을 발급받는다. 환영 이메일 잡이 큐에 등록된다.
  *     requestBody:
  *       required: true
  *       content:
@@ -31,8 +32,9 @@ import { HttpError, errorResponse } from "@/lib/errors";
  *             schema:
  *               type: object
  *               properties:
- *                 user:  { $ref: '#/components/schemas/User' }
- *                 token: { type: string }
+ *                 user:              { $ref: '#/components/schemas/User' }
+ *                 accessToken:       { type: string }
+ *                 notificationJobId: { type: string, description: "환영 이메일 BullMQ job ID (학습용)" }
  *       409:
  *         description: 이미 존재하는 이메일
  */
@@ -57,8 +59,30 @@ export async function POST(req: NextRequest) {
       data: { email, nickname, passwordHash },
     });
 
-    const token = signToken(user.id);
-    return Response.json({ user: serializeUser(user), token }, { status: 201 });
+    const session = await createAuthSession(user.id);
+
+    let notificationJobId: string | undefined;
+    try {
+      const job = await getEmailQueue().add("welcome", {
+        type: "welcome",
+        userId: user.id,
+        email: user.email,
+        nickname: user.nickname,
+      });
+      notificationJobId = job.id;
+    } catch (queueErr) {
+      console.warn("[register] 이메일 큐 등록 실패:", queueErr);
+    }
+
+    return jsonWithRefreshCookie(
+      {
+        user: serializeUser(user),
+        accessToken: session.accessToken,
+        ...(notificationJobId ? { notificationJobId } : {}),
+      },
+      session.refreshToken,
+      { status: 201 },
+    );
   } catch (err) {
     return errorResponse(err);
   }

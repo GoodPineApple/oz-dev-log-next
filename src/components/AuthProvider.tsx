@@ -56,7 +56,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     fetchMe();
   }, [fetchMe]);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+    } catch {
+      /* Redis/네트워크 오류 시에도 클라이언트 세션은 정리 */
+    }
     clearStoredToken();
     setUser(null);
     router.push("/login");

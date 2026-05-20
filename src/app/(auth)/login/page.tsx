@@ -27,11 +27,11 @@ export default function LoginPage() {
     setPending(true);
     setError("");
     try {
-      const { token } = await fetchApi<AuthResponse>("/api/auth/login", {
+      const { accessToken } = await fetchApi<AuthResponse>("/api/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
-      setStoredToken(token);
+      setStoredToken(accessToken);
       refresh();
       router.replace("/");
     } catch (err) {

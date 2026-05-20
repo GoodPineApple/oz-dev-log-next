@@ -36,5 +36,6 @@ export type CreditTransaction = {
 
 export type AuthResponse = {
   user: User;
-  token: string;
+  accessToken: string;
+  notificationJobId?: string;
 };

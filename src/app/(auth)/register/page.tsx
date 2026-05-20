@@ -28,11 +28,11 @@ export default function RegisterPage() {
     setPending(true);
     setError("");
     try {
-      const { token } = await fetchApi<AuthResponse>("/api/auth/register", {
+      const { accessToken } = await fetchApi<AuthResponse>("/api/auth/register", {
         method: "POST",
         body: JSON.stringify({ email, nickname, password }),
       });
-      setStoredToken(token);
+      setStoredToken(accessToken);
       refresh();
       router.replace("/");
     } catch (err) {
@@ -49,7 +49,7 @@ export default function RegisterPage() {
           DevLog 회원가입
         </h1>
         <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-          가입과 동시에 JWT가 발급되어 자동 로그인됩니다.
+          가입과 동시에 access token이 발급되고, refresh token은 HttpOnly 쿠키로 저장됩니다.
         </p>
 
         <form
